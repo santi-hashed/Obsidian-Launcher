@@ -186,7 +186,8 @@ class ObsidianLauncher(ctk.CTk):
     self.area_juegos = ctk.CTkScrollableFrame(self, fg_color="transparent")
     self.area_juegos.pack(side="left", fill="both", expand=True, padx=20, pady=20)
     self.dibujar_biblioteca()
-    def set_estado(self, v):
+      
+  def set_estado(self, v):
     self.usuarios.get(self.usuario, {})["estado"] = v
     self.guardar_db()
 
