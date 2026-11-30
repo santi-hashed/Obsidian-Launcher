@@ -333,7 +333,7 @@ class ObsidianLauncher(ctk.CTk):
       ctk.CTkButton(card, text="🗑", width=36, height=32, fg_color="#27272a", hover_color="#dc2626", command=lambda x=j: self.del_juego(x)).pack(side="right", padx=(4, 12))
       ctk.CTkButton(card, text="🎁", width=36, height=32, fg_color="#27272a", hover_color=c1, command=lambda x=j: self.modal_compartir_juego(x)).pack(side="right", padx=4)
       ctk.CTkButton(card, text="▶ JUGAR", width=100, height=32, font=("Segoe UI", 12, "bold"), fg_color="#10b981", hover_color="#059669", command=lambda x=j: self.jugar(x)).pack(side="right", padx=4)
-        def toggle_fav(self, j):
+      def toggle_fav(self, j):
     j["favorito"] = not j.get("favorito", False)
     self.guardar_db()
     self.dibujar_biblioteca()
