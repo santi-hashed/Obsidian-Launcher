@@ -26,8 +26,8 @@ class ObsidianLauncher(ctk.CTk):
     super().__init__()
 
     self.title("Obsidian Launcher")
-    self.geometry("1020x640")
-    self.minsize(850, 540)
+    self.geometry("1160x660")
+    self.minsize(950, 560)
     self.configure(fg_color=COLOR_FONDO)
 
     self.usuarios = self.cargar_usuarios()
@@ -157,6 +157,13 @@ class ObsidianLauncher(ctk.CTk):
       messagebox.showerror("Error", "Contraseña incorrecta.")
       return
 
+    # Asegurar compatibilidad con cuentas creadas antes del sistema de amigos
+    if "amigos" not in self.usuarios[user]:
+      self.usuarios[user]["amigos"] = []
+    if "estado" not in self.usuarios[user]:
+      self.usuarios[user]["estado"] = "En línea"
+    self.guardar_usuarios()
+
     self.usuario_actual = user
     self.mostrar_pantalla_principal()
 
@@ -178,6 +185,8 @@ class ObsidianLauncher(ctk.CTk):
     self.usuarios[user] = {
         "clave": self.encriptar_clave(clave),
         "juegos": [],
+        "amigos": [],
+        "estado": "En línea",
     }
     self.guardar_usuarios()
     self.usuario_actual = user
@@ -185,12 +194,12 @@ class ObsidianLauncher(ctk.CTk):
     self.mostrar_pantalla_principal()
 
   # ==========================================
-  # PANTALLA 2: LAUNCHER PRINCIPAL POR CUENTA
+  # PANTALLA 2: LAUNCHER + SISTEMA DE AMIGOS
   # ==========================================
   def mostrar_pantalla_principal(self):
     self.limpiar_ventana()
 
-    # Barra lateral
+    # 1. BARRA LATERAL IZQUIERDA (PERFIL Y ACCIONES)
     sidebar = ctk.CTkFrame(
         self, width=230, corner_radius=0, fg_color=COLOR_PANEL
     )
@@ -204,11 +213,10 @@ class ObsidianLauncher(ctk.CTk):
         text_color=COLOR_MORADO,
     ).pack(pady=(28, 2))
 
-    # Perfil del usuario conectado
     perfil_box = ctk.CTkFrame(
         sidebar, fg_color=COLOR_TARJETA, corner_radius=10
     )
-    perfil_box.pack(fill="x", padx=18, pady=(18, 22))
+    perfil_box.pack(fill="x", padx=18, pady=(18, 18))
 
     ctk.CTkLabel(
         perfil_box,
@@ -217,12 +225,21 @@ class ObsidianLauncher(ctk.CTk):
         text_color="#f4f4f5",
     ).pack(anchor="w", padx=12, pady=(10, 2))
 
-    ctk.CTkLabel(
+    # Selector de estado personal
+    estado_actual = self.usuarios[self.usuario_actual].get(
+        "estado", "En línea"
+    )
+    combo_estado = ctk.CTkOptionMenu(
         perfil_box,
-        text="● Conectado",
+        values=["● En línea", "🌙 Ausente", "⛔ No molestar", "🎮 Jugando"],
+        height=26,
         font=("Segoe UI", 11),
-        text_color="#4ade80",
-    ).pack(anchor="w", padx=12, pady=(0, 10))
+        fg_color="#27272a",
+        button_color="#3f3f46",
+        command=self.cambiar_estado,
+    )
+    combo_estado.set(estado_actual)
+    combo_estado.pack(fill="x", padx=10, pady=(4, 10))
 
     ctk.CTkButton(
         sidebar,
@@ -248,102 +265,89 @@ class ObsidianLauncher(ctk.CTk):
         command=self.cerrar_sesion,
     ).pack(side="bottom", fill="x", padx=18, pady=20)
 
-    # Área principal de juegos
-    self.main_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
-    self.main_frame.pack(side="right", fill="both", expand=True, padx=25, pady=25)
+    # 2. PANEL DERECHO DE AMIGOS
+    self.panel_amigos = ctk.CTkFrame(
+        self, width=250, corner_radius=0, fg_color=COLOR_PANEL
+    )
+    self.panel_amigos.pack(side="right", fill="y")
+    self.panel_amigos.pack_propagate(False)
+    self.renderizar_panel_amigos()
 
+    # 3. ÁREA CENTRAL DE JUEGOS
+    self.main_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
+    self.main_frame.pack(
+        side="left", fill="both", expand=True, padx=22, pady=22
+    )
     self.renderizar_biblioteca()
 
-  def renderizar_biblioteca(self):
-    for w in self.main_frame.winfo_children():
+  def cambiar_estado(self, nuevo_estado):
+    self.usuarios[self.usuario_actual]["estado"] = nuevo_estado
+    self.guardar_usuarios()
+
+  # ==========================================
+  # FUNCIONES DEL SISTEMA DE AMIGOS
+  # ==========================================
+  def renderizar_panel_amigos(self):
+    for w in self.panel_amigos.winfo_children():
       w.destroy()
 
-    juegos_usuario = self.usuarios[self.usuario_actual]["juegos"]
+    amigos = self.usuarios[self.usuario_actual].get("amigos", [])
 
     ctk.CTkLabel(
-        self.main_frame,
-        text=f"Biblioteca de {self.usuario_actual} ({len(juegos_usuario)})",
-        font=("Segoe UI", 22, "bold"),
-        text_color="#f4f4f5",
-    ).pack(anchor="w", pady=(0, 18))
+        self.panel_amigos,
+        text=f"👥 AMIGOS ({len(amigos)})",
+        font=("Segoe UI", 13, "bold"),
+        text_color="#a1a1aa",
+    ).pack(anchor="w", padx=18, pady=(25, 10))
 
-    if not juegos_usuario:
+    # Buscador / Añadir amigo
+    add_box = ctk.CTkFrame(self.panel_amigos, fg_color="transparent")
+    add_box.pack(fill="x", padx=15, pady=(0, 15))
+
+    self.entry_amigo = ctk.CTkEntry(
+        add_box,
+        placeholder_text="Usuario amigo...",
+        height=34,
+        fg_color=COLOR_TARJETA,
+        border_color="#3f3f46",
+    )
+    self.entry_amigo.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+    ctk.CTkButton(
+        add_box,
+        text="+",
+        width=36,
+        height=34,
+        font=("Segoe UI", 16, "bold"),
+        fg_color=COLOR_MORADO,
+        hover_color=COLOR_MORADO_HOVER,
+        command=self.agregar_amigo,
+    ).pack(side="right")
+
+    lista_scroll = ctk.CTkScrollableFrame(
+        self.panel_amigos, fg_color="transparent"
+    )
+    lista_scroll.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
+    if not amigos:
       ctk.CTkLabel(
-          self.main_frame,
-          text=(
-              "Tu cuenta aún no tiene juegos.\nHaz clic en '+ Añadir Juego' para"
-              " agregar los tuyos."
-          ),
-          font=("Segoe UI", 14),
+          lista_scroll,
+          text="Aún no tienes amigos.\nEscribe su usuario arriba para agregarlo.",
+          font=("Segoe UI", 11),
           text_color="#71717a",
-      ).pack(pady=80)
+      ).pack(pady=30)
       return
 
-    for juego in juegos_usuario:
-      card = ctk.CTkFrame(
-          self.main_frame, fg_color=COLOR_TARJETA, corner_radius=10
+    for amigo in amigos:
+      if amigo not in self.usuarios:
+        continue
+      datos_amigo = self.usuarios[amigo]
+      cant_juegos = len(datos_amigo.get("juegos", []))
+      estado_amigo = datos_amigo.get("estado", "● En línea")
+
+      card_a = ctk.CTkFrame(
+          lista_scroll, fg_color=COLOR_TARJETA, corner_radius=8
       )
-      card.pack(fill="x", pady=6)
+      card_a.pack(fill="x", pady=4, padx=4)
 
-      ctk.CTkLabel(
-          card,
-          text=f"🎮  {juego['nombre']}",
-          font=("Segoe UI", 15, "bold"),
-          text_color="#f4f4f5",
-      ).pack(side="left", padx=20, pady=15)
-
-      ctk.CTkButton(
-          card,
-          text="🗑",
-          width=40,
-          height=34,
-          fg_color="#27272a",
-          hover_color="#dc2626",
-          command=lambda j=juego: self.eliminar_juego(j),
-      ).pack(side="right", padx=(5, 15))
-
-      ctk.CTkButton(
-          card,
-          text="▶ JUGAR",
-          width=110,
-          height=34,
-          font=("Segoe UI", 13, "bold"),
-          fg_color=COLOR_JUGAR,
-          hover_color=COLOR_JUGAR_HOVER,
-          command=lambda j=juego: self.jugar(j),
-      ).pack(side="right", padx=5)
-
-  def agregar_juego(self):
-    ruta = filedialog.askopenfilename(
-        title="Selecciona el .exe del juego",
-        filetypes=[("Ejecutables", "*.exe")],
-    )
-    if not ruta:
-      return
-
-    nombre = os.path.splitext(os.path.basename(ruta))
-    self.usuarios[self.usuario_actual]["juegos"].append(
-        {"nombre": nombre, "ruta": ruta}
-    )
-    self.guardar_usuarios()
-    self.renderizar_biblioteca()
-
-  def jugar(self, juego):
-    if os.path.exists(juego["ruta"]):
-      subprocess.Popen(juego["ruta"], cwd=os.path.dirname(juego["ruta"]))
-    else:
-      messagebox.showerror("Error", "No se encontró el archivo .exe del juego.")
-
-  def eliminar_juego(self, juego):
-    self.usuarios[self.usuario_actual]["juegos"].remove(juego)
-    self.guardar_usuarios()
-    self.renderizar_biblioteca()
-
-  def cerrar_sesion(self):
-    self.usuario_actual = None
-    self.mostrar_pantalla_login()
-
-
-if __name__ == "__main__":
-  app = ObsidianLauncher()
-  app.mainloop()
+      info_a = ctk.CTkFrame(card_a, fg_color="transparent")
