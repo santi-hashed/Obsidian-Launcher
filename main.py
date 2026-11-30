@@ -13,7 +13,6 @@ ctk.set_default_color_theme("dark-blue")
 
 ARCHIVO_USUARIOS = "obsidian_cuentas.json"
 
-# Paleta base oscura
 COLOR_FONDO = "#09090b"
 COLOR_PANEL = "#121217"
 COLOR_TARJETA = "#1c1c24"
@@ -45,9 +44,6 @@ class ObsidianLauncher(ctk.CTk):
 
     self.mostrar_pantalla_login()
 
-  # ==========================================
-  # GESTIÓN DE DATOS Y TEMA
-  # ==========================================
   def cargar_usuarios(self):
     if os.path.exists(ARCHIVO_USUARIOS):
       try:
@@ -72,22 +68,19 @@ class ObsidianLauncher(ctk.CTk):
     return TEMAS_ACENTO.get(self.tema_actual, ("#a855f7", "#9333ea"))
 
   def asegurar_datos_usuario(self, user):
-    datos = self.usuarios[user]
+    datos = self.usuarios.get(user, {})
     datos.setdefault("juegos", [])
     datos.setdefault("amigos", [])
     datos.setdefault("estado", "● En línea")
     datos.setdefault("chats", {})
     datos.setdefault("tema", "🔮 Morado Obsidiana")
-    for j in datos["juegos"]:
+    for j in datos.get("juegos", []):
       j.setdefault("minutos", 0)
       j.setdefault("favorito", False)
       j.setdefault("categoria", "Acción")
 
-  # ==========================================
-  # CÁLCULO DE NIVEL (XP) Y MEDALLAS
-  # ==========================================
   def calcular_progreso(self, user):
-    datos = self.usuarios[user]
+    datos = self.usuarios.get(user, {})
     juegos = datos.get("juegos", [])
     amigos = datos.get("amigos", [])
     total_min = sum(j.get("minutos", 0) for j in juegos)
@@ -127,19 +120,21 @@ class ObsidianLauncher(ctk.CTk):
     card.place(relx=0.5, rely=0.5, anchor="center")
     card.pack_propagate(False)
 
-    ctk.CTkLabel(
+    lbl_logo = ctk.CTkLabel(
         card,
         text="🔮 OBSIDIAN",
         font=("Segoe UI", 26, "bold"),
         text_color=color_acento,
-    ).pack(pady=(35, 2))
+    )
+    lbl_logo.pack(pady=(35, 2))
 
-    ctk.CTkLabel(
+    lbl_sub = ctk.CTkLabel(
         card,
         text="Inicia sesión o crea tu cuenta gamer",
         font=("Segoe UI", 12),
         text_color="#a1a1aa",
-    ).pack(pady=(0, 25))
+    )
+    lbl_sub.pack(pady=(0, 25))
 
     self.entry_user = ctk.CTkEntry(
         card,
@@ -164,7 +159,7 @@ class ObsidianLauncher(ctk.CTk):
     )
     self.entry_pass.pack(pady=8)
 
-    ctk.CTkButton(
+    btn_login = ctk.CTkButton(
         card,
         text="Iniciar Sesión",
         width=280,
@@ -175,9 +170,10 @@ class ObsidianLauncher(ctk.CTk):
         hover_color=color_hover,
         text_color="#ffffff",
         command=self.iniciar_sesion,
-    ).pack(pady=(20, 10))
+    )
+    btn_login.pack(pady=(20, 10))
 
-    ctk.CTkButton(
+    btn_reg = ctk.CTkButton(
         card,
         text="Crear Cuenta Nueva",
         width=280,
@@ -190,7 +186,8 @@ class ObsidianLauncher(ctk.CTk):
         hover_color=COLOR_TARJETA,
         text_color="#e4e4e7",
         command=self.registrar_usuario,
-    ).pack(pady=4)
+    )
+    btn_reg.pack(pady=4)
 
   def iniciar_sesion(self):
     user = self.entry_user.get().strip()
@@ -202,14 +199,16 @@ class ObsidianLauncher(ctk.CTk):
     if user not in self.usuarios:
       messagebox.showerror("Error", "Ese usuario no existe. Créalo primero.")
       return
-    if self.usuarios[user]["clave"] != self.encriptar_clave(clave):
+    if self.usuarios.get(user, {}).get("clave") != self.encriptar_clave(clave):
       messagebox.showerror("Error", "Contraseña incorrecta.")
       return
 
     self.asegurar_datos_usuario(user)
     self.guardar_usuarios()
     self.usuario_actual = user
-    self.tema_actual = self.usuarios[user].get("tema", "🔮 Morado Obsidiana")
+    self.tema_actual = self.usuarios.get(user, {}).get(
+        "tema", "🔮 Morado Obsidiana"
+    )
     self.mostrar_pantalla_principal()
 
   def registrar_usuario(self):
@@ -246,22 +245,22 @@ class ObsidianLauncher(ctk.CTk):
   def mostrar_pantalla_principal(self):
     self.limpiar_ventana()
     color_acento, color_hover = self.colores_tema()
+    datos_user = self.usuarios.get(self.usuario_actual, {})
 
-    # 1. BARRA LATERAL IZQUIERDA
     sidebar = ctk.CTkFrame(
         self, width=250, corner_radius=0, fg_color=COLOR_PANEL
     )
     sidebar.pack(side="left", fill="y")
     sidebar.pack_propagate(False)
 
-    ctk.CTkLabel(
+    lbl_brand = ctk.CTkLabel(
         sidebar,
         text="🔮 OBSIDIAN",
         font=("Segoe UI", 20, "bold"),
         text_color=color_acento,
-    ).pack(pady=(22, 10))
+    )
+    lbl_brand.pack(pady=(22, 10))
 
-    # Tarjeta de Perfil + Nivel + Medallas
     perfil_box = ctk.CTkFrame(
         sidebar, fg_color=COLOR_TARJETA, corner_radius=10
     )
@@ -274,19 +273,21 @@ class ObsidianLauncher(ctk.CTk):
     top_p = ctk.CTkFrame(perfil_box, fg_color="transparent")
     top_p.pack(fill="x", padx=12, pady=(10, 2))
 
-    ctk.CTkLabel(
+    lbl_u = ctk.CTkLabel(
         top_p,
         text=f"👤 {self.usuario_actual}",
         font=("Segoe UI", 14, "bold"),
         text_color="#f4f4f5",
-    ).pack(side="left")
+    )
+    lbl_u.pack(side="left")
 
-    ctk.CTkLabel(
+    lbl_nv = ctk.CTkLabel(
         top_p,
         text=f"NV. {nivel}",
         font=("Segoe UI", 11, "bold"),
         text_color=color_acento,
-    ).pack(side="right")
+    )
+    lbl_nv.pack(side="right")
 
     barra_xp = ctk.CTkProgressBar(
         perfil_box, height=6, progress_color=color_acento
@@ -299,37 +300,36 @@ class ObsidianLauncher(ctk.CTk):
         if total_min < 60
         else f"{round(total_min / 60, 1)} hrs"
     )
-    ctk.CTkLabel(
+    lbl_xp = ctk.CTkLabel(
         perfil_box,
-        text=f"XP: {xp}  •  Tiempo total: {horas_txt}",
+        text=f"XP: {xp}  •  Tiempo: {horas_txt}",
         font=("Segoe UI", 10),
         text_color="#a1a1aa",
-    ).pack(anchor="w", padx=12, pady=(0, 6))
+    )
+    lbl_xp.pack(anchor="w", padx=12, pady=(0, 6))
 
     if medallas:
-      ctk.CTkLabel(
+      lbl_med = ctk.CTkLabel(
           perfil_box,
           text="  ".join(medallas),
           font=("Segoe UI", 10),
           text_color="#fbbf24",
-      ).pack(anchor="w", padx=12, pady=(0, 6))
+      )
+      lbl_med.pack(anchor="w", padx=12, pady=(0, 6))
 
     combo_estado = ctk.CTkOptionMenu(
         perfil_box,
-        values=["● En línea", "🌙 Ausente", "⛔ No molestar", "🎮 Jugando"],
+        values=("● En línea", "🌙 Ausente", "⛔ No molestar", "🎮 Jugando"),
         height=26,
         font=("Segoe UI", 11),
         fg_color="#27272a",
         button_color="#3f3f46",
         command=self.cambiar_estado,
     )
-    combo_estado.set(
-        self.usuarios[self.usuario_actual].get("estado", "● En línea")
-    )
+    combo_estado.set(datos_user.get("estado", "● En línea"))
     combo_estado.pack(fill="x", padx=10, pady=(2, 10))
 
-    # Botón Añadir Juego
-    ctk.CTkButton(
+    btn_add = ctk.CTkButton(
         sidebar,
         text="+ Añadir Juego",
         height=40,
@@ -339,16 +339,21 @@ class ObsidianLauncher(ctk.CTk):
         hover_color=color_hover,
         text_color="#ffffff",
         command=self.abrir_modal_agregar_juego,
-    ).pack(fill="x", padx=16, pady=(0, 14))
+    )
+    btn_add.pack(fill="x", padx=16, pady=(0, 14))
 
-    # Filtros por Categoría
-    ctk.CTkLabel(
+    lbl_cat_h = ctk.CTkLabel(
         sidebar,
         text="CATEGORÍAS",
         font=("Segoe UI", 10, "bold"),
         text_color="#71717a",
-    ).pack(anchor="w", padx=18, pady=(4, 4))
+    )
+    lbl_cat_h.pack(anchor="w", padx=18, pady=(4, 4))
 
-    for cat in ["Todos", "⭐ Favoritos", "Acción", "Aventura", "Indie", "Multijugador"]:
+    for cat in ("Todos", "⭐ Favoritos", "Acción", "Aventura", "Indie", "Multijugador"):
       activo = self.filtro_categoria == cat
-      ctk.CTkButton(
+      btn_cat = ctk.CTkButton(
+          sidebar,
+          text=f"  {cat}",
+          anchor="w",
+
