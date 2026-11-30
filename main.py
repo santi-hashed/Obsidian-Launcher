@@ -87,24 +87,24 @@ class ObsidianLauncher(ctk.CTk):
       meds.append("⏱ Veterano")
     return nv, xp, prog, mins, meds
 
-  # --- PANTALLA LOGIN ---
   def pantalla_login(self):
     self.limpiar()
     c1, c2 = self.colores()
-    card = ctk.CTkFrame(self, width=370, height=420, corner_radius=16, fg_color=PANEL, border_width=1, border_color="#27272a")
+    card = ctk.CTkFrame(self, width=370, height=455, corner_radius=16, fg_color=PANEL, border_width=1, border_color="#27272a")
     card.place(relx=0.5, rely=0.5, anchor="center")
     card.pack_propagate(False)
 
-    ctk.CTkLabel(card, text="🔮 OBSIDIAN", font=("Segoe UI", 26, "bold"), text_color=c1).pack(pady=(35, 2))
-    ctk.CTkLabel(card, text="Inicia sesión o crea tu perfil gamer", font=("Segoe UI", 12), text_color="#a1a1aa").pack(pady=(0, 22))
+    ctk.CTkLabel(card, text="🔮 OBSIDIAN", font=("Segoe UI", 26, "bold"), text_color=c1).pack(pady=(32, 2))
+    ctk.CTkLabel(card, text="Inicia sesión o crea tu perfil gamer", font=("Segoe UI", 12), text_color="#a1a1aa").pack(pady=(0, 20))
 
     self.in_user = ctk.CTkEntry(card, placeholder_text="Usuario", width=270, height=40, fg_color=TARJETA)
     self.in_user.pack(pady=8)
     self.in_pass = ctk.CTkEntry(card, placeholder_text="Contraseña", show="•", width=270, height=40, fg_color=TARJETA)
     self.in_pass.pack(pady=8)
 
-    ctk.CTkButton(card, text="Iniciar Sesión", width=270, height=42, font=("Segoe UI", 14, "bold"), fg_color=c1, hover_color=c2, command=self.login).pack(pady=(18, 10))
-    ctk.CTkButton(card, text="Crear Cuenta Nueva", width=270, height=38, fg_color="transparent", border_width=1, border_color="#3f3f46", command=self.registro).pack()
+    ctk.CTkButton(card, text="Iniciar Sesión", width=270, height=42, font=("Segoe UI", 14, "bold"), fg_color=c1, hover_color=c2, command=self.login).pack(pady=(16, 8))
+    ctk.CTkButton(card, text="Crear Cuenta Nueva", width=270, height=36, fg_color="transparent", border_width=1, border_color="#3f3f46", command=self.registro).pack(pady=4)
+    ctk.CTkButton(card, text="🔑 Migrar / Recuperar por Hash", width=270, height=32, font=("Segoe UI", 11), fg_color="transparent", text_color=c1, hover_color=TARJETA, command=self.modal_migracion).pack(pady=(6, 0))
 
   def login(self):
     u, p = self.in_user.get().strip(), self.in_pass.get().strip()
@@ -130,13 +130,11 @@ class ObsidianLauncher(ctk.CTk):
     self.usuario = u
     self.pantalla_principal()
 
-  # --- PANTALLA PRINCIPAL ---
   def pantalla_principal(self):
     self.limpiar()
     c1, c2 = self.colores()
     datos = self.usuarios.get(self.usuario, {})
 
-    # Sidebar Izquierdo
     side = ctk.CTkFrame(self, width=245, corner_radius=0, fg_color=PANEL)
     side.pack(side="left", fill="y")
     side.pack_propagate(False)
@@ -177,20 +175,18 @@ class ObsidianLauncher(ctk.CTk):
     c_tema.set(self.tema)
     c_tema.pack(fill="x", padx=15)
 
-    ctk.CTkButton(side, text="Cerrar Sesión", height=32, fg_color=TARJETA, hover_color="#dc2626", command=self.logout).pack(side="bottom", fill="x", padx=15, pady=15)
+    ctk.CTkButton(side, text="🔄 Cambiar Cuenta", height=32, fg_color=c1, hover_color=c2, font=("Segoe UI", 12, "bold"), command=self.modal_cambiar_cuenta).pack(side="bottom", fill="x", padx=15, pady=(0, 6))
+    ctk.CTkButton(side, text="Cerrar Sesión", height=32, fg_color=TARJETA, hover_color="#dc2626", command=self.logout).pack(side="bottom", fill="x", padx=15, pady=(0, 15))
 
-    # Panel Derecho Amigos
     self.panel_amigos = ctk.CTkFrame(self, width=260, corner_radius=0, fg_color=PANEL)
     self.panel_amigos.pack(side="right", fill="y")
     self.panel_amigos.pack_propagate(False)
     self.dibujar_amigos()
 
-    # Área Central Biblioteca
     self.area_juegos = ctk.CTkScrollableFrame(self, fg_color="transparent")
     self.area_juegos.pack(side="left", fill="both", expand=True, padx=20, pady=20)
     self.dibujar_biblioteca()
-
-  def set_estado(self, v):
+      def set_estado(self, v):
     self.usuarios.get(self.usuario, {})["estado"] = v
     self.guardar_db()
 
@@ -208,7 +204,6 @@ class ObsidianLauncher(ctk.CTk):
     self.usuario = None
     self.pantalla_login()
 
-  # --- AMIGOS Y CHAT ---
   def dibujar_amigos(self):
     for w in self.panel_amigos.winfo_children():
       w.destroy()
@@ -251,12 +246,10 @@ class ObsidianLauncher(ctk.CTk):
     self.pantalla_principal()
 
   def del_amigo(self, am):
-    if self.usuario in self.usuarios:
-      if am in self.usuarios.get(self.usuario, {}).get("amigos", []):
-        self.usuarios.get(self.usuario, {}).get("amigos", []).remove(am)
-    if am in self.usuarios:
-      if self.usuario in self.usuarios.get(am, {}).get("amigos", []):
-        self.usuarios.get(am, {}).get("amigos", []).remove(self.usuario)
+    if self.usuario in self.usuarios and am in self.usuarios.get(self.usuario, {}).get("amigos", []):
+      self.usuarios.get(self.usuario, {}).get("amigos", []).remove(am)
+    if am in self.usuarios and self.usuario in self.usuarios.get(am, {}).get("amigos", []):
+      self.usuarios.get(am, {}).get("amigos", []).remove(self.usuario)
     self.guardar_db()
     self.pantalla_principal()
 
@@ -337,9 +330,9 @@ class ObsidianLauncher(ctk.CTk):
       ctk.CTkLabel(inf, text=f"🏷 {j.get('categoria', 'Acción')} • ⏱ {m} min", font=("Segoe UI", 11), text_color=c1).pack(anchor="w")
 
       ctk.CTkButton(card, text="🗑", width=36, height=32, fg_color="#27272a", hover_color="#dc2626", command=lambda x=j: self.del_juego(x)).pack(side="right", padx=(4, 12))
+      ctk.CTkButton(card, text="🎁", width=36, height=32, fg_color="#27272a", hover_color=c1, command=lambda x=j: self.modal_compartir_juego(x)).pack(side="right", padx=4)
       ctk.CTkButton(card, text="▶ JUGAR", width=100, height=32, font=("Segoe UI", 12, "bold"), fg_color="#10b981", hover_color="#059669", command=lambda x=j: self.jugar(x)).pack(side="right", padx=4)
-
-  def toggle_fav(self, j):
+        def toggle_fav(self, j):
     j["favorito"] = not j.get("favorito", False)
     self.guardar_db()
     self.dibujar_biblioteca()
@@ -403,8 +396,101 @@ class ObsidianLauncher(ctk.CTk):
     self.guardar_db()
     self.pantalla_principal()
 
+  def modal_cambiar_cuenta(self):
+    c1, c2 = self.colores()
+    mod = ctk.CTkToplevel(self)
+    mod.title("Cuentas Guardadas")
+    mod.geometry("360x380")
+    mod.configure(fg_color=PANEL)
+    mod.grab_set()
+
+    ctk.CTkLabel(mod, text="🔄 Cambiar de Cuenta", font=("Segoe UI", 18, "bold"), text_color=c1).pack(pady=(18, 12))
+    scroll = ctk.CTkScrollableFrame(mod, fg_color=TARJETA, height=210)
+    scroll.pack(fill="x", padx=20, pady=4)
+
+    for u in self.usuarios.keys():
+      es_actual = u == self.usuario
+      fila = ctk.CTkFrame(scroll, fg_color="#27272a" if es_actual else "transparent", corner_radius=8)
+      fila.pack(fill="x", pady=3, padx=4)
+      ctk.CTkLabel(fila, text=f"👤 {u}" + (" (Activa)" if es_actual else ""), font=("Segoe UI", 13, "bold" if es_actual else "normal")).pack(side="left", padx=10, pady=8)
+      if not es_actual:
+        ctk.CTkButton(fila, text="Entrar", width=65, height=28, fg_color=c1, hover_color=c2, command=lambda x=u: self.cambio_rapido(x, mod)).pack(side="right", padx=8)
+
+    ctk.CTkButton(mod, text="+ Iniciar / Crear otra cuenta", height=36, fg_color=TARJETA, hover_color=c1, command=lambda: [mod.destroy(), self.logout()]).pack(fill="x", padx=20, pady=14)
+
+  def cambio_rapido(self, nueva_cuenta, modal):
+    modal.destroy()
+    self.preparar_user(nueva_cuenta)
+    self.usuario = nueva_cuenta
+    self.tema = self.usuarios.get(nueva_cuenta, {}).get("tema", "🔮 Morado Obsidiana")
+    self.pantalla_principal()
+
+  def modal_compartir_juego(self, juego):
+    otras = [u for u in self.usuarios.keys() if u != self.usuario]
+    if not otras:
+      messagebox.showinfo("Sin cuentas", "Crea otra cuenta primero para poder compartir juegos entre ellas.")
+      return
+    c1, c2 = self.colores()
+    mod = ctk.CTkToplevel(self)
+    mod.title("Compartir Juego")
+    mod.geometry("360x240")
+    mod.configure(fg_color=PANEL)
+    mod.grab_set()
+
+    ctk.CTkLabel(mod, text=f"🎁 Compartir '{juego.get('nombre')}'", font=("Segoe UI", 16, "bold"), text_color=c1).pack(pady=(20, 8))
+    ctk.CTkLabel(mod, text="Selecciona la cuenta destino:", font=("Segoe UI", 12), text_color="#a1a1aa").pack(pady=(0, 8))
+    combo = ctk.CTkOptionMenu(mod, values=tuple(otras), height=36, fg_color=TARJETA)
+    combo.pack(fill="x", padx=25, pady=6)
+
+    def enviar_juego():
+      destino = combo.get()
+      copia = {"nombre": f"{juego.get('nombre')} (De {self.usuario})", "ruta": juego.get("ruta"), "categoria": juego.get("categoria", "Acción"), "minutos": 0, "favorito": False}
+      self.usuarios.get(destino, {}).setdefault("juegos", []).append(copia)
+      self.guardar_db()
+      mod.destroy()
+      messagebox.showinfo("¡Enviado!", f"Juego compartido con la cuenta '{destino}'.")
+
+    ctk.CTkButton(mod, text="Enviar Juego", height=38, font=("Segoe UI", 13, "bold"), fg_color=c1, hover_color=c2, command=enviar_juego).pack(fill="x", padx=25, pady=16)
+
+  def modal_migracion(self):
+    c1, c2 = self.colores()
+    mod = ctk.CTkToplevel(self)
+    mod.title("Migración y Recuperación")
+    mod.geometry("440x360")
+    mod.configure(fg_color=PANEL)
+    mod.grab_set()
+
+    ctk.CTkLabel(mod, text="🔑 Migrar / Recuperar Cuenta", font=("Segoe UI", 18, "bold"), text_color=c1).pack(pady=(18, 6))
+    ctk.CTkLabel(mod, text="1. Abre 'obsidian_cuentas.json' de tu carpeta anterior.\n2. Copia el código largo de \"clave\" de tu usuario.\n3. Pégalo aquí abajo para entrar sin perder tus juegos.", font=("Segoe UI", 11), text_color="#a1a1aa", justify="left").pack(padx=22, pady=(0, 12))
+
+    in_u = ctk.CTkEntry(mod, placeholder_text="Tu nombre de usuario exacto", height=36, fg_color=TARJETA)
+    in_u.pack(fill="x", padx=25, pady=5)
+    in_h = ctk.CTkEntry(mod, placeholder_text="Pega aquí tu clave hasheada (SHA-256)...", height=36, fg_color=TARJETA)
+    in_h.pack(fill="x", padx=25, pady=5)
+    in_nueva = ctk.CTkEntry(mod, placeholder_text="Nueva contraseña (opcional)", show="•", height=36, fg_color=TARJETA)
+    in_nueva.pack(fill="x", padx=25, pady=5)
+
+    def ejecutar_migracion():
+      u = in_u.get().strip()
+      h = in_h.get().strip().replace('"', '').replace(',', '')
+      nueva = in_nueva.get().strip()
+      if u not in self.usuarios:
+        messagebox.showerror("No encontrado", "Ese usuario no existe en 'obsidian_cuentas.json'.", parent=mod)
+        return
+      if self.usuarios.get(u, {}).get("clave") != h:
+        messagebox.showerror("Hash inválido", "El código hash no coincide con la clave guardada.", parent=mod)
+        return
+      if len(nueva) >= 4:
+        self.usuarios[u]["clave"] = self.hash_clave(nueva)
+      self.preparar_user(u)
+      self.guardar_db()
+      self.usuario = u
+      self.tema = self.usuarios.get(u, {}).get("tema", "🔮 Morado Obsidiana")
+      mod.destroy()
+      messagebox.showinfo("¡Cuenta Migrada!", f"Bienvenido de vuelta, {u}. Todos tus juegos fueron restaurados.")
+      self.pantalla_principal()
+      ctk.CTkButton(mod, text="Restaurar y Entrar", height=40, font=("Segoe UI", 13, "bold"), fg_color=c1, hover_color=c2, command=ejecutar_migracion).pack(fill="x", padx=25, pady=(14, 10))
+
 
 if __name__ == "__main__":
   ObsidianLauncher().mainloop()
-
-
