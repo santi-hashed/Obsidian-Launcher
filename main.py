@@ -234,6 +234,177 @@ class ObsidianLauncher(ctk.CTk):
       ia.pack(side="left", fill="both", expand=True, padx=10, pady=6)
       ctk.CTkLabel(ia, text=a, font=("Segoe UI", 13, "bold")).pack(anchor="w")
       ctk.CTkLabel(ia, text=f"{da.get('estado', '● En línea')} • {len(da.get('juegos', []))} juegos", font=("Segoe UI", 10), text_color="#a1a1aa").pack(anchor="w")
-      if __name__ == "__main__":
+            ctk.CTkButton(ca, text="💬", width=28, height=28, fg_color="#27272a", hover_color=c1, command=lambda x=a: self.modal_chat(x)).pack(side="left", padx=2)
+      ctk.CTkButton(ca, text="✕", width=26, height=28, fg_color="transparent", hover_color="#dc2626", command=lambda x=a: self.del_amigo(x)).pack(side="right", padx=4)
+
+  def add_amigo(self):
+    am = self.in_amigo.get().strip()
+    if not am or am == self.usuario or am not in self.usuarios:
+      messagebox.showwarning("Aviso", "Usuario inválido o no encontrado.")
+      return
+    mis_a = self.usuarios.get(self.usuario, {}).setdefault("amigos", [])
+    if am in mis_a:
+      return
+    mis_a.append(am)
+    self.usuarios.get(am, {}).setdefault("amigos", []).append(self.usuario)
+    self.guardar_db()
+    self.pantalla_principal()
+
+  def del_amigo(self, am):
+    if self.usuario in self.usuarios:
+      if am in self.usuarios.get(self.usuario, {}).get("amigos", []):
+        self.usuarios.get(self.usuario, {}).get("amigos", []).remove(am)
+    if am in self.usuarios:
+      if self.usuario in self.usuarios.get(am, {}).get("amigos", []):
+        self.usuarios.get(am, {}).get("amigos", []).remove(self.usuario)
+    self.guardar_db()
+    self.pantalla_principal()
+
+  def modal_chat(self, amigo):
+    c1, c2 = self.colores()
+    clave = f"{min(self.usuario, amigo)}_{max(self.usuario, amigo)}"
+    mod = ctk.CTkToplevel(self)
+    mod.title(f"Chat • {amigo}")
+    mod.geometry("420x460")
+    mod.configure(fg_color=PANEL)
+    mod.grab_set()
+
+    nva, _, _, _, _ = self.datos_nivel(amigo)
+    j_am = ", ".join(j.get("nombre", "") for j in self.usuarios.get(amigo, {}).get("juegos", [])) or "Ninguno"
+    ctk.CTkLabel(mod, text=f"👤 {amigo} (NV.{nva})", font=("Segoe UI", 17, "bold"), text_color=c1).pack(pady=(14, 2))
+    ctk.CTkLabel(mod, text=f"Juegos: {j_am}", font=("Segoe UI", 11), text_color="#a1a1aa").pack(pady=(0, 8))
+
+    box = ctk.CTkScrollableFrame(mod, fg_color=TARJETA, height=270)
+    box.pack(fill="x", padx=18, pady=4)
+
+    def pintar_msgs():
+      for w in box.winfo_children():
+        w.destroy()
+      msgs = self.usuarios.get(self.usuario, {}).setdefault("chats", {}).get(clave, [])
+      for m in msgs:
+        mio = m.get("autor") == self.usuario
+        b = ctk.CTkFrame(box, fg_color=c1 if mio else "#27272a", corner_radius=8)
+        b.pack(anchor="e" if mio else "w", padx=6, pady=3)
+        ctk.CTkLabel(b, text=f"{m.get('autor')} ({m.get('hora')}): {m.get('texto')}", font=("Segoe UI", 12), wraplength=260).pack(padx=8, pady=4)
+
+    pintar_msgs()
+    row = ctk.CTkFrame(mod, fg_color="transparent")
+    row.pack(fill="x", padx=18, pady=10)
+    in_m = ctk.CTkEntry(row, placeholder_text="Mensaje...", height=36, fg_color=TARJETA)
+    in_m.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+    def enviar():
+      txt = in_m.get().strip()
+      if not txt:
+        return
+      msg = {"autor": self.usuario, "texto": txt, "hora": datetime.now().strftime("%H:%M")}
+      self.usuarios.get(self.usuario, {}).setdefault("chats", {}).setdefault(clave, []).append(msg)
+      self.usuarios.get(amigo, {}).setdefault("chats", {}).setdefault(clave, []).append(msg)
+      self.guardar_db()
+      in_m.delete(0, "end")
+      pintar_msgs()
+
+    ctk.CTkButton(row, text="Enviar", width=75, height=36, fg_color=c1, hover_color=c2, command=enviar).pack(side="right")
+
+  def dibujar_biblioteca(self):
+    for w in self.area_juegos.winfo_children():
+      w.destroy()
+    c1, _ = self.colores()
+    todos = self.usuarios.get(self.usuario, {}).get("juegos", [])
+    if self.categoria == "Todos":
+      lista = list(todos)
+    elif self.categoria == "⭐ Favoritos":
+      lista = [j for j in todos if j.get("favorito")]
+    else:
+      lista = [j for j in todos if j.get("categoria") == self.categoria]
+    lista.sort(key=lambda x: not x.get("favorito", False))
+
+    ctk.CTkLabel(self.area_juegos, text=f"{self.categoria} ({len(lista)})", font=("Segoe UI", 22, "bold")).pack(anchor="w", pady=(0, 14))
+    if not lista:
+      ctk.CTkLabel(self.area_juegos, text="No hay juegos aquí. ¡Añade el primero!", text_color="#71717a").pack(pady=60)
+      return
+
+    for j in lista:
+      card = ctk.CTkFrame(self.area_juegos, fg_color=TARJETA, corner_radius=10)
+      card.pack(fill="x", pady=5)
+      fav = j.get("favorito", False)
+      ctk.CTkButton(card, text="⭐" if fav else "☆", width=32, fg_color="transparent", text_color="#fbbf24" if fav else "#71717a", command=lambda x=j: self.toggle_fav(x)).pack(side="left", padx=(10, 4), pady=10)
+
+      inf = ctk.CTkFrame(card, fg_color="transparent")
+      inf.pack(side="left", fill="both", expand=True, padx=4, pady=8)
+      ctk.CTkLabel(inf, text=j.get("nombre", ""), font=("Segoe UI", 15, "bold")).pack(anchor="w")
+      m = j.get("minutos", 0)
+      ctk.CTkLabel(inf, text=f"🏷 {j.get('categoria', 'Acción')} • ⏱ {m} min", font=("Segoe UI", 11), text_color=c1).pack(anchor="w")
+
+      ctk.CTkButton(card, text="🗑", width=36, height=32, fg_color="#27272a", hover_color="#dc2626", command=lambda x=j: self.del_juego(x)).pack(side="right", padx=(4, 12))
+      ctk.CTkButton(card, text="▶ JUGAR", width=100, height=32, font=("Segoe UI", 12, "bold"), fg_color="#10b981", hover_color="#059669", command=lambda x=j: self.jugar(x)).pack(side="right", padx=4)
+
+  def toggle_fav(self, j):
+    j["favorito"] = not j.get("favorito", False)
+    self.guardar_db()
+    self.dibujar_biblioteca()
+
+  def modal_agregar(self):
+    c1, c2 = self.colores()
+    mod = ctk.CTkToplevel(self)
+    mod.title("Añadir Juego")
+    mod.geometry("410x290")
+    mod.configure(fg_color=PANEL)
+    mod.grab_set()
+
+    rv = ctk.StringVar()
+    rf = ctk.CTkFrame(mod, fg_color="transparent")
+    rf.pack(fill="x", padx=22, pady=(22, 8))
+    ctk.CTkEntry(rf, textvariable=rv, placeholder_text="Ruta del .exe...", height=34).pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+    def buscar():
+      a = filedialog.askopenfilename(filetypes=(("Ejecutables", "*.exe"),))
+      if a:
+        rv.set(a)
+        if not en.get():
+          nom, _ = os.path.splitext(os.path.basename(a))
+          en.insert(0, nom)
+
+    ctk.CTkButton(rf, text="Explorar", width=75, height=34, fg_color=TARJETA, command=buscar).pack(side="right")
+    en = ctk.CTkEntry(mod, placeholder_text="Nombre del juego", height=34)
+    en.pack(fill="x", padx=22, pady=6)
+    cc = ctk.CTkOptionMenu(mod, values=("Acción", "Aventura", "Indie", "Multijugador"), height=34, fg_color=TARJETA)
+    cc.pack(fill="x", padx=22, pady=6)
+
+    def guardar():
+      if not os.path.exists(rv.get()) or not en.get().strip():
+        return
+      self.usuarios.get(self.usuario, {}).get("juegos", []).append({"nombre": en.get().strip(), "ruta": rv.get(), "categoria": cc.get(), "minutos": 0, "favorito": False})
+      self.guardar_db()
+      mod.destroy()
+      self.pantalla_principal()
+
+    ctk.CTkButton(mod, text="Guardar", height=38, font=("Segoe UI", 13, "bold"), fg_color=c1, hover_color=c2, command=guardar).pack(fill="x", padx=22, pady=16)
+
+  def jugar(self, j):
+    ruta = j.get("ruta", "")
+    if not os.path.exists(ruta):
+      messagebox.showerror("Error", "Archivo .exe no encontrado.")
+      return
+
+    def run():
+      ini = time.time()
+      try:
+        subprocess.Popen(ruta, cwd=os.path.dirname(ruta)).wait()
+      finally:
+        j["minutos"] = j.get("minutos", 0) + max(1, int((time.time() - ini) / 60))
+        self.guardar_db()
+        self.after(0, self.pantalla_principal)
+
+    threading.Thread(target=run, daemon=True).start()
+
+  def del_juego(self, j):
+    self.usuarios.get(self.usuario, {}).get("juegos", []).remove(j)
+    self.guardar_db()
+    self.pantalla_principal()
+
+
+if __name__ == "__main__":
   ObsidianLauncher().mainloop()
+
 
