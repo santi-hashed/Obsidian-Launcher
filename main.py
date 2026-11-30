@@ -352,7 +352,7 @@ class ObsidianLauncher(ctk.CTk):
 
     for cat in ("Todos", "⭐ Favoritos", "Acción", "Aventura", "Indie", "Multijugador"):
       activo = self.filtro_categoria == cat
-      btn_cat = ctk.CTkButton(
+      btn_cat = ctk.CTkButton()
           sidebar,
           text=f"  {cat}",
           anchor="w",
