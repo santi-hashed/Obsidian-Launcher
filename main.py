@@ -234,4 +234,6 @@ class ObsidianLauncher(ctk.CTk):
       ia.pack(side="left", fill="both", expand=True, padx=10, pady=6)
       ctk.CTkLabel(ia, text=a, font=("Segoe UI", 13, "bold")).pack(anchor="w")
       ctk.CTkLabel(ia, text=f"{da.get('estado', '● En línea')} • {len(da.get('juegos', []))} juegos", font=("Segoe UI", 10), text_color="#a1a1aa").pack(anchor="w")
+      if __name__ == "__main__":
+  ObsidianLauncher().mainloop()
 
